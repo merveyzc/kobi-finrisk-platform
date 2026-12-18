@@ -121,7 +121,7 @@ def save_invoice_record(
         issue_date=data.get("issue_date"),
         due_date=data.get("due_date"),
         amount=data.get("amount"),
-        currency=data.get("currency", "TRY"),
+        currency=data.get("currency") or "TRY",
         parse_status=parse_status,
         validation_note=validation_note,
         source_file=source_file,

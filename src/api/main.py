@@ -1,3 +1,4 @@
+from datetime import date
 from pathlib import Path
 import shutil
 from typing import Optional
@@ -23,7 +24,7 @@ app = FastAPI(title="KOBI FinRisk API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -43,6 +44,8 @@ class SimulationRequest(BaseModel):
 class InvoiceReviewUpdate(BaseModel):
     invoice_no: Optional[str] = None
     counterparty: Optional[str] = None
+    issue_date: Optional[date] = None
+    due_date: Optional[date] = None
     amount: Optional[float] = None
     currency: Optional[str] = None
     parse_status: Optional[str] = None
@@ -98,13 +101,17 @@ def upload_invoice(
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
 ):
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="Geçersiz dosya adı")
+
+    safe_name = Path(file.filename).name
     allowed_extensions = {".xlsx", ".xml", ".pdf"}
-    suffix = Path(file.filename).suffix.lower()
+    suffix = Path(safe_name).suffix.lower()
 
     if suffix not in allowed_extensions:
         raise HTTPException(status_code=400, detail="Sadece .xlsx, .xml veya .pdf yüklenebilir")
 
-    saved_path = UPLOAD_DIR / file.filename
+    saved_path = UPLOAD_DIR / safe_name
     with saved_path.open("wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
 
@@ -112,7 +119,7 @@ def upload_invoice(
 
     return {
         "message": "Dosya yüklendi ve arka planda veritabanına kaydediliyor",
-        "source_file": file.filename,
+        "source_file": safe_name,
     }
 
 
